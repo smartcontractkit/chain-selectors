@@ -68,6 +68,10 @@ selectors:
     selector: 6898391096552792247
     name: "ethereum-testnet-sepolia-zksync-1"
     network_type: testnet
+  312:
+    selector: 17975710984556125607
+    name: "zksync-testnet"
+    network_type: testnet
   338:
     selector: 2995292832068775165
     name: "cronos-testnet"
