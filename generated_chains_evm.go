@@ -399,6 +399,7 @@ var (
 	ZIRCUIT_TESTNET_GARFIELD                       = Chain{EvmChainID: 48898, Selector: 13781831279385219069, Name: "zircuit-testnet-garfield", NetworkType: NetworkTypeTestnet}
 	ZKLINK_NOVA_MAINNET                            = Chain{EvmChainID: 810180, Selector: 4350319965322101699, Name: "zklink_nova-mainnet", NetworkType: NetworkTypeMainnet}
 	ZKLINK_NOVA_TESTNET                            = Chain{EvmChainID: 810181, Selector: 5837261596322416298, Name: "zklink_nova-testnet", NetworkType: NetworkTypeTestnet}
+	ZKSYNC_TESTNET                                 = Chain{EvmChainID: 312, Selector: 17975710984556125607, Name: "zksync-testnet", NetworkType: NetworkTypeTestnet}
 	ZORA_MAINNET                                   = Chain{EvmChainID: 7777777, Selector: 3555797439612589184, Name: "zora-mainnet", NetworkType: NetworkTypeMainnet}
 	ZORA_TESTNET                                   = Chain{EvmChainID: 999999999, Selector: 16244020411108056671, Name: "zora-testnet", NetworkType: NetworkTypeTestnet}
 )
@@ -793,6 +794,7 @@ var ALL = []Chain{
 	ZIRCUIT_TESTNET_GARFIELD,
 	ZKLINK_NOVA_MAINNET,
 	ZKLINK_NOVA_TESTNET,
+	ZKSYNC_TESTNET,
 	ZORA_MAINNET,
 	ZORA_TESTNET,
 }
