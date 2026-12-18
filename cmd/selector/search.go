@@ -30,41 +30,45 @@ func (s candidateSource) Len() int            { return len(s) }
 func (s candidateSource) String(i int) string { return s[i].name }
 
 func searchCandidates(candidates []searchCandidate, query string) []searchCandidate {
+	exactName := strings.ToLower(query)
 	tokens := queryTokens(query)
 	if len(tokens) == 0 {
 		return nil
 	}
 
-	survivors := append([]searchCandidate(nil), candidates...)
+	filteredCandidates := append([]searchCandidate(nil), candidates...)
 	for _, token := range tokens {
-		matches := fuzzy.FindFromNoSort(token, candidateSource(survivors))
+		matches := fuzzy.FindFromNoSort(token, candidateSource(filteredCandidates))
 		if len(matches) == 0 {
 			return nil
 		}
 
 		next := make([]searchCandidate, 0, len(matches))
 		for _, match := range matches {
-			candidate := survivors[match.Index]
+			candidate := filteredCandidates[match.Index]
 			candidate.score += match.Score
 			if len(token) >= 2 && strings.HasPrefix(candidate.acronym, token) {
 				candidate.score += acronymBoost
 			}
 			next = append(next, candidate)
 		}
-		survivors = next
+		filteredCandidates = next
 	}
 
-	sort.SliceStable(survivors, func(i, j int) bool {
-		if survivors[i].score != survivors[j].score {
-			return survivors[i].score > survivors[j].score
+	sort.SliceStable(filteredCandidates, func(i, j int) bool {
+		if exactI, exactJ := filteredCandidates[i].name == exactName, filteredCandidates[j].name == exactName; exactI != exactJ {
+			return exactI
 		}
-		return len(survivors[i].name) < len(survivors[j].name)
+		if filteredCandidates[i].score != filteredCandidates[j].score {
+			return filteredCandidates[i].score > filteredCandidates[j].score
+		}
+		return len(filteredCandidates[i].name) < len(filteredCandidates[j].name)
 	})
 
-	if len(survivors) > maxResults {
-		survivors = survivors[:maxResults]
+	if len(filteredCandidates) > maxResults {
+		filteredCandidates = filteredCandidates[:maxResults]
 	}
-	return survivors
+	return filteredCandidates
 }
 
 func queryTokens(query string) []string {

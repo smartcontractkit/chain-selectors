@@ -41,18 +41,23 @@ func TestSearchCandidates(t *testing.T) {
 		newTestCandidate("ethereum-testnet-sepolia-base-1"),
 		newTestCandidate("binance_smart_chain-mainnet"),
 		newTestCandidate("binance_smart_chain-testnet"),
+		newTestCandidate("metal-mainnet"),
+		newTestCandidate("ethereum-mainnet-arbitrum-1-l3x-1"),
 	}
 
 	tests := []struct {
-		name      string
-		query     string
-		wantFirst string
-		wantNone  bool
+		name       string
+		query      string
+		wantFirst  string
+		wantSecond string
+		wantNone   bool
 	}{
 		{name: "out-of-order words", query: "shasta tron", wantFirst: "tron-testnet-shasta"},
 		{name: "reordered multiword", query: "base sepolia", wantFirst: "ethereum-testnet-sepolia-base-1"},
 		{name: "acronym", query: "bsc", wantFirst: "binance_smart_chain-mainnet"},
 		{name: "separator tokens", query: "binance-smart_chain", wantFirst: "binance_smart_chain-mainnet"},
+		{name: "exact match first", query: "binance_smart_chain-mainnet", wantFirst: "binance_smart_chain-mainnet", wantSecond: "binance_smart_chain-testnet"},
+		{name: "exact match beats longer fuzzy match", query: "metal-mainnet", wantFirst: "metal-mainnet", wantSecond: "ethereum-mainnet-arbitrum-1-l3x-1"},
 		{name: "no match", query: "zzzzzzzz", wantNone: true},
 		{name: "empty query", query: " -_ ", wantNone: true},
 	}
@@ -71,6 +76,9 @@ func TestSearchCandidates(t *testing.T) {
 			}
 			if got[0].name != tt.wantFirst {
 				t.Fatalf("first result = %q, want %q", got[0].name, tt.wantFirst)
+			}
+			if tt.wantSecond != "" && (len(got) < 2 || got[1].name != tt.wantSecond) {
+				t.Fatalf("results = %v, want second result %q", got, tt.wantSecond)
 			}
 			if len(got) > maxResults {
 				t.Fatalf("got %d results, want at most %d", len(got), maxResults)
