@@ -42,9 +42,9 @@ func TestRunSelectorLookup(t *testing.T) {
 			wantRC:  2,
 		},
 		{
-			name:    "invalid selector",
-			args:    []string{"ethereum"},
-			wantErr: "invalid selector",
+			name:    "unknown flag",
+			args:    []string{"-x", "base"},
+			wantErr: "unknown flag",
 			wantRC:  2,
 		},
 	}
@@ -62,19 +62,119 @@ func TestRunSelectorLookup(t *testing.T) {
 				}
 				return
 			}
-			lines := strings.Split(strings.TrimSpace(stdout.String()), "\n")
-			if len(lines) != 2 {
-				t.Fatalf("got %d lines, want 2:\n%s", len(lines), stdout.String())
+			rows := parseRows(t, stdout.String())
+			if len(rows) != 1 {
+				t.Fatalf("got %d rows, want 1:\n%s", len(rows), stdout.String())
 			}
-			got := strings.Fields(lines[1])
-			if len(got) != len(tt.want) {
-				t.Fatalf("row = %v, want %v", got, tt.want)
-			}
-			for i := range tt.want {
-				if got[i] != tt.want[i] {
-					t.Fatalf("row = %v, want %v", got, tt.want)
-				}
+			if strings.Join(rows[0], "|") != strings.Join(tt.want, "|") {
+				t.Fatalf("row = %v, want %v", rows[0], tt.want)
 			}
 		})
 	}
+}
+
+func TestRunHelp(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	rc := run([]string{"-h"}, &stdout, &stderr)
+	if rc != 0 {
+		t.Fatalf("exit code = %d, want 0 (stderr: %s)", rc, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "usage: selector") {
+		t.Fatalf("stdout = %q, want usage text", stdout.String())
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("stderr = %q, want empty", stderr.String())
+	}
+}
+
+func TestRunNameSearch(t *testing.T) {
+	tests := []struct {
+		name      string
+		args      []string
+		wantFirst []string
+		wantErr   string
+		wantRC    int
+	}{
+		{
+			name:      "out-of-order words",
+			args:      []string{"shasta", "tron"},
+			wantFirst: []string{"13231703482326770597", "tron", "2494104990", "tron-testnet-shasta", "testnet", "no"},
+		},
+		{
+			name:      "separator agnostic",
+			args:      []string{"base", "sepolia"},
+			wantFirst: []string{"10344971235874465080", "evm", "84532", "ethereum-testnet-sepolia-base-1", "testnet", "no"},
+		},
+		{
+			name:      "abbreviation",
+			args:      []string{"bsc"},
+			wantFirst: []string{"11344663589394136015", "evm", "56", "binance_smart_chain-mainnet", "mainnet", "no"},
+		},
+		{
+			name:      "family and network filters anywhere",
+			args:      []string{"shasta", "tron", "-f", "tron", "-t", "testnet"},
+			wantFirst: []string{"13231703482326770597", "tron", "2494104990", "tron-testnet-shasta", "testnet", "no"},
+		},
+		{
+			name:    "unknown family",
+			args:    []string{"-f", "cosmos", "foo"},
+			wantErr: "unknown chain family",
+			wantRC:  2,
+		},
+		{
+			name:    "invalid network type",
+			args:    []string{"-t", "devnet", "foo"},
+			wantErr: "invalid network type",
+			wantRC:  2,
+		},
+		{
+			name:    "no matches",
+			args:    []string{"zzzzzzzz"},
+			wantErr: "no chain name matches",
+			wantRC:  1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			rc := run(tt.args, &stdout, &stderr)
+			if rc != tt.wantRC {
+				t.Fatalf("exit code = %d, want %d (stderr: %s)", rc, tt.wantRC, stderr.String())
+			}
+			if tt.wantErr != "" {
+				if !strings.Contains(stderr.String(), tt.wantErr) {
+					t.Fatalf("stderr = %q, want substring %q", stderr.String(), tt.wantErr)
+				}
+				return
+			}
+			rows := parseRows(t, stdout.String())
+			if len(rows) == 0 {
+				t.Fatalf("no rows returned:\n%s", stdout.String())
+			}
+			if len(rows) > maxResults {
+				t.Fatalf("got %d rows, want at most %d", len(rows), maxResults)
+			}
+			if strings.Join(rows[0], "|") != strings.Join(tt.wantFirst, "|") {
+				t.Fatalf("first row = %v, want %v", rows[0], tt.wantFirst)
+			}
+		})
+	}
+}
+
+func parseRows(t *testing.T, out string) [][]string {
+	t.Helper()
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if len(lines) < 2 {
+		t.Fatalf("expected header and rows, got:\n%s", out)
+	}
+	rows := make([][]string, 0, len(lines)-1)
+	for _, line := range lines[1:] {
+		fields := strings.Fields(line)
+		if len(fields) != 6 {
+			t.Fatalf("row = %q, want 6 fields", line)
+		}
+		rows = append(rows, fields)
+	}
+	return rows
 }
