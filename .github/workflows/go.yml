@@ -26,3 +26,6 @@ jobs:
         env:
           EXTRA_SELECTORS_FILE: ${{ github.workspace }}/test_extra_selectors.yml
         run: go test -v ./...
+      - name: Test CLI
+        working-directory: cmd/selector
+        run: go test -v ./...
